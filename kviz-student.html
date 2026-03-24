@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Online Business Kvíz – Hráč</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: #1a1d27;
+    border-bottom: 1px solid #2d3148;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .logo { font-size: 0.9rem; font-weight: 700; color: #7c6cf7; }
+  .score-badge {
+    background: #7c6cf7;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+  }
+
+  .screen { display: none; flex-direction: column; flex: 1; padding: 1.5rem 1.25rem; gap: 1.25rem; }
+  .screen.active { display: flex; }
+
+  .big-heading { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+  .muted { color: #888; font-size: 0.9rem; line-height: 1.5; }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    background: #1e2235;
+    border: 2px solid #2d3148;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1.1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { border-color: #7c6cf7; }
+  input[type="text"]::placeholder { color: #555; }
+
+  .btn {
+    padding: 0.9rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #7c6cf7; color: #fff; }
+  .btn-primary:hover { background: #6a5ce6; }
+  .btn-success { background: #4ade80; color: #000; }
+
+  .code-display {
+    background: #252840;
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .code-display .code { font-size: 2.5rem; font-weight: 700; letter-spacing: 6px; color: #4ade80; }
+
+  .waiting-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    text-align: center;
+    padding: 2rem;
+  }
+  .pulse-dot {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: #7c6cf7;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .q-category-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #7c6cf7;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .q-text { font-size: 1.2rem; font-weight: 600; line-height: 1.4; color: #f0f0f0; }
+
+  .options-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option {
+    background: #1e2235;
+    border: 2px solid #2d3148;
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    color: #e0e0e0;
+  }
+  .option:active { transform: scale(0.98); }
+  .option:hover { border-color: #7c6cf7; }
+  .option.selected { border-color: #7c6cf7; background: #252840; }
+  .option.correct { border-color: #4ade80; background: #0d2a1a; color: #fff; }
+  .option.wrong { border-color: #f87171; background: #2a0d0d; opacity: 0.7; }
+
+  .opt-letter {
+    width: 32px; height: 32px; flex-shrink: 0;
+    border-radius: 8px;
+    background: #2d3148;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .option.selected .opt-letter { background: #7c6cf7; color: #fff; }
+  .option.correct .opt-letter { background: #4ade80; color: #000; }
+  .option.wrong .opt-letter { background: #f87171; color: #000; }
+
+  .feedback-box {
+    background: #252840;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #ccc;
+    border-left: 4px solid #7c6cf7;
+  }
+  .feedback-box.correct-fb { border-left-color: #4ade80; }
+  .feedback-box.wrong-fb { border-left-color: #f87171; }
+
+  .answer-sent {
+    text-align: center;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .checkmark {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: #4ade80;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    animation: pop 0.4s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0); }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .timer-bar-wrap {
+    background: #1e2235;
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: -0.5rem;
+  }
+  .timer-bar {
+    height: 100%;
+    background: #7c6cf7;
+    border-radius: 6px;
+    transition: width 1s linear, background 0.3s;
+  }
+
+  .results-final {
+    text-align: center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+  .final-score {
+    font-size: 4rem;
+    font-weight: 700;
+    color: #4ade80;
+  }
+  .rank-badge {
+    background: #252840;
+    border-radius: 12px;
+    padding: 0.75rem 1.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .progress-bar-wrap {
+    background: #1e2235;
+    border-radius: 6px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: #7c6cf7;
+    border-radius: 6px;
+    transition: width 0.5s;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FortiQ Kvíz</div>
+  <div class="score-badge" id="score-display">0 bodů</div>
+</header>
+
+<!-- JOIN SCREEN -->
+<div class="screen active" id="screen-join">
+  <div class="big-heading">Připojit se ke kvízu</div>
+  <p class="muted">Zadej přezdívku a herní kód z projektoru</p>
+  <input type="text" id="player-name" placeholder="Tvoje jméno / přezdívka" maxlength="20" autocomplete="off" />
+  <input type="text" id="game-code-input" placeholder="Herní kód (4 písmena)" maxlength="4"
+    style="text-transform:uppercase;letter-spacing:4px;font-size:1.3rem;text-align:center;" autocomplete="off" />
+  <button class="btn btn-primary" onclick="joinGame()">Připojit se →</button>
+  <p class="muted" id="join-error" style="color:#f87171;display:none;">Kód nenalezen nebo chyba. Zkus to znovu.</p>
+</div>
+
+<!-- WAITING LOBBY -->
+<div class="screen" id="screen-waiting">
+  <div class="waiting-screen">
+    <div class="pulse-dot"></div>
+    <div class="big-heading" id="wait-name">Ahoj!</div>
+    <p class="muted">Čekáme, než moderátor spustí kvíz...</p>
+    <div class="code-display" style="width:100%;max-width:280px;">
+      <div style="font-size:0.8rem;color:#888;margin-bottom:0.25rem;">Připojeno s kódem</div>
+      <div class="code" id="wait-code">----</div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTION SCREEN -->
+<div class="screen" id="screen-question">
+  <div class="timer-bar-wrap">
+    <div class="timer-bar" id="timer-bar" style="width:100%"></div>
+  </div>
+  <div class="q-category-label" id="q-cat">Kategorie</div>
+  <div class="q-text" id="q-text">Otázka...</div>
+  <div class="options-list" id="options-list"></div>
+  <div class="answer-sent" id="answer-sent" style="display:none;">
+    <div class="checkmark">✓</div>
+    <div style="font-weight:600;font-size:1.1rem;">Odpověď odeslána!</div>
+    <p class="muted">Čekej na výsledek...</p>
+  </div>
+</div>
+
+<!-- REVEALED SCREEN -->
+<div class="screen" id="screen-revealed">
+  <div class="q-text" id="rev-q-text" style="font-size:1rem;color:#aaa;"></div>
+  <div id="rev-options" class="options-list"></div>
+  <div class="feedback-box" id="feedback-box"></div>
+  <p class="muted" style="text-align:center;">Čekej na další otázku...</p>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="q-progress" style="width:10%"></div>
+  </div>
+</div>
+
+<!-- FINAL RESULTS -->
+<div class="screen" id="screen-final">
+  <div class="results-final">
+    <div style="font-size:1.5rem;font-weight:700;">Kvíz dokončen! 🎉</div>
+    <div class="final-score" id="final-score">0</div>
+    <p class="muted">bodů celkem</p>
+    <div class="rank-badge" id="rank-badge">Skvělá práce!</div>
+    <button class="btn btn-primary" onclick="goToJoin()" style="margin-top:1rem;">Hrát znovu</button>
+  </div>
+</div>
+
+<script>
+let myName = '';
+let myCode = '';
+let myScore = 0;
+let lastQ = -1;
+let lastPhase = '';
+let hasVoted = false;
+let myVote = -1;
+let lastRevealed = false;
+
+function joinGame() {
+  const name = document.getElementById('player-name').value.trim();
+  const code = document.getElementById('game-code-input').value.trim().toUpperCase();
+  if (!name || code.length < 4) return;
+
+  myName = name;
+  myCode = code;
+
+  pushMessage({ type: 'join', name: myName, id: Date.now() + Math.random() });
+
+  document.getElementById('wait-name').textContent = 'Ahoj, ' + myName + '!';
+  document.getElementById('wait-code').textContent = myCode;
+
+  showScreen('screen-waiting');
+  startPolling();
+}
+
+function pushMessage(msg) {
+  const key = 'kviz-' + myCode;
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) {}
+  arr.push(msg);
+  if (arr.length > 100) arr = arr.slice(-100);
+  localStorage.setItem(key, JSON.stringify(arr));
+}
+
+function getHostState() {
+  try {
+    const data = localStorage.getItem('kviz-host-' + myCode);
+    return data ? JSON.parse(data) : null;
+  } catch(e) { return null; }
+}
+
+let pollTimer = null;
+function startPolling() {
+  pollTimer = setInterval(syncWithHost, 600);
+}
+
+function syncWithHost() {
+  const state = getHostState();
+  if (!state) return;
+
+  if (state.phase === 'lobby') {
+    showScreen('screen-waiting');
+    return;
+  }
+
+  if (state.phase === 'results') {
+    showScreen('screen-final');
+    document.getElementById('final-score').textContent = myScore;
+    return;
+  }
+
+  const qChanged = state.question !== lastQ;
+  if (qChanged) {
+    lastQ = state.question;
+    hasVoted = false;
+    myVote = -1;
+    lastRevealed = false;
+    if (state.q) renderQuestion(state.q, state.timeLeft, state.question, state.total);
+    showScreen('screen-question');
+  }
+
+  if (state.phase === 'revealed' && !lastRevealed) {
+    lastRevealed = true;
+    showRevealed(state.q, myVote);
+    showScreen('screen-revealed');
+    document.getElementById('q-progress').style.width = Math.round(((state.question+1)/state.total)*100) + '%';
+  }
+
+  if (state.phase === 'voting' && !hasVoted) {
+    updateTimerBar(state.timeLeft, state.total);
+  }
+}
+
+function updateTimerBar(t, total, duration=20) {
+  const pct = (t / duration) * 100;
+  const bar = document.getElementById('timer-bar');
+  if (bar) {
+    bar.style.width = pct + '%';
+    bar.style.background = t <= 5 ? '#f87171' : t <= 10 ? '#fbbf24' : '#7c6cf7';
+  }
+}
+
+function renderQuestion(q, timeLeft, qNum, total) {
+  document.getElementById('q-cat').textContent = q.category;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('answer-sent').style.display = 'none';
+
+  const list = document.getElementById('options-list');
+  list.style.display = 'flex';
+  list.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.id = 'player-opt-' + i;
+    div.innerHTML = '<div class="opt-letter">' + letters[i] + '</div>' + opt;
+    div.onclick = () => selectOption(i);
+    list.appendChild(div);
+  });
+}
+
+function selectOption(i) {
+  if (hasVoted) return;
+  hasVoted = true;
+  myVote = i;
+
+  document.querySelectorAll('.option').forEach((el, j) => {
+    el.className = 'option' + (j === i ? ' selected' : '');
+    el.onclick = null;
+  });
+
+  document.getElementById('options-list').style.display = 'none';
+  document.getElementById('answer-sent').style.display = 'flex';
+
+  pushMessage({ type: 'vote', name: myName, option: i, id: Date.now() + Math.random() });
+}
+
+function showRevealed(q, myVote) {
+  if (!q) return;
+  document.getElementById('rev-q-text').textContent = q.text;
+
+  const hostData = getHostState();
+  const correct = hostData ? (hostData.correctIndex !== undefined ? hostData.correctIndex : -1) : -1;
+
+  const wrap = document.getElementById('rev-options');
+  wrap.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    let cls = 'option';
+    if (i === myVote && i === correct) { cls += ' correct'; myScore += 500; }
+    else if (i === myVote && i !== correct) cls += ' wrong';
+    else if (i === correct) cls += ' correct';
+    div.className = cls;
+    div.innerHTML = '<div class="opt-letter">' + letters[i] + '</div>' + opt;
+    wrap.appendChild(div);
+  });
+
+  const fb = document.getElementById('feedback-box');
+  if (myVote === correct) {
+    fb.className = 'feedback-box correct-fb';
+    fb.textContent = '✓ Správně! +body';
+  } else {
+    fb.className = 'feedback-box wrong-fb';
+    fb.textContent = myVote >= 0 ? 'Bohužel špatně. Správná odpověď: ' + letters[correct] : 'Čas vypršel – nestihls/a hlasovat.';
+  }
+
+  document.getElementById('score-display').textContent = myScore + ' bodů';
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToJoin() {
+  myScore = 0;
+  myName = '';
+  myCode = '';
+  lastQ = -1;
+  clearInterval(pollTimer);
+  document.getElementById('score-display').textContent = '0 bodů';
+  showScreen('screen-join');
+}
+</script>
+</body>
+</html>

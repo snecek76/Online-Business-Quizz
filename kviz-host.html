@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Business Kvíz – Moderátor</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: #1a1d27;
+    border-bottom: 1px solid #2d3148;
+  }
+  .logo { font-size: 1.1rem; font-weight: 700; color: #7c6cf7; letter-spacing: -0.5px; }
+  .status-bar { display: flex; gap: 1.5rem; align-items: center; }
+  .pill {
+    background: #2d3148;
+    border-radius: 20px;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .pill.green { background: #0d4d2e; color: #4ade80; }
+  .pill.blue { background: #0d2a4d; color: #60a5fa; }
+
+  main { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 0; }
+
+  .question-area {
+    padding: 2.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .q-meta {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .q-num {
+    background: #7c6cf7;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+  }
+  .q-category {
+    color: #888;
+    font-size: 0.85rem;
+  }
+
+  .question-text {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #f0f0f0;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+  .option-btn {
+    background: #1e2235;
+    border: 2px solid #2d3148;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .option-btn:hover { border-color: #7c6cf7; background: #252840; }
+  .option-btn.correct { border-color: #4ade80; background: #0d2a1a; }
+  .option-btn.wrong { border-color: #f87171; background: #2a0d0d; opacity: 0.6; }
+  .option-btn.revealed-correct { border-color: #4ade80; background: #0d2a1a; }
+
+  .opt-letter {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: #2d3148;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .option-btn.correct .opt-letter { background: #4ade80; color: #000; }
+  .option-btn.wrong .opt-letter { background: #f87171; color: #000; }
+  .option-btn.revealed-correct .opt-letter { background: #4ade80; color: #000; }
+
+  .opt-text { font-size: 0.95rem; line-height: 1.3; color: #e0e0e0; }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .btn {
+    padding: 0.7rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #7c6cf7; color: #fff; }
+  .btn-primary:hover { background: #6a5ce6; }
+  .btn-secondary { background: #2d3148; color: #ccc; }
+  .btn-secondary:hover { background: #363b5a; }
+  .btn-big {
+    background: #4ade80;
+    color: #000;
+    font-size: 1.1rem;
+    padding: 1rem 2rem;
+    border-radius: 12px;
+  }
+  .btn-big:hover { background: #22c55e; }
+
+  .vote-bars {
+    margin-top: 0.5rem;
+  }
+  .vote-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .vote-label { font-size: 0.8rem; font-weight: 700; color: #888; width: 20px; }
+  .vote-bar-wrap { flex: 1; background: #1e2235; border-radius: 6px; height: 20px; overflow: hidden; }
+  .vote-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    background: #7c6cf7;
+  }
+  .vote-count { font-size: 0.8rem; color: #aaa; width: 30px; text-align: right; }
+
+  .sidebar {
+    background: #1a1d27;
+    border-left: 1px solid #2d3148;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .sidebar h3 { font-size: 0.8rem; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+  .timer-circle {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    margin: 0 auto;
+  }
+  .timer-circle svg { transform: rotate(-90deg); }
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+
+  .score-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .score-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #252840;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+  }
+  .score-name { color: #e0e0e0; }
+  .score-pts { font-weight: 700; color: #7c6cf7; }
+
+  .join-box {
+    background: #252840;
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .join-box .url {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #7c6cf7;
+    word-break: break-all;
+    margin-top: 0.5rem;
+  }
+  .join-box .code {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: #4ade80;
+    margin-top: 0.25rem;
+  }
+
+  .screen { display: none; flex-direction: column; gap: 1.5rem; }
+  .screen.active { display: flex; }
+
+  .lobby-screen {
+    flex: 1;
+    padding: 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+  }
+  .lobby-screen h1 { font-size: 2.5rem; font-weight: 700; text-align: center; }
+  .lobby-screen .subtitle { color: #888; font-size: 1.1rem; text-align: center; }
+  .player-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    max-width: 700px;
+  }
+  .player-chip {
+    background: #252840;
+    border: 1px solid #2d3148;
+    border-radius: 20px;
+    padding: 0.4rem 1rem;
+    font-size: 0.9rem;
+    animation: pop 0.3s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .results-screen {
+    flex: 1;
+    padding: 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+  .podium {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .podium-place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .podium-name { font-size: 0.9rem; font-weight: 600; }
+  .podium-bar {
+    width: 100px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 0.5rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .podium-bar.gold { background: #ca8a04; height: 160px; color: #fff; }
+  .podium-bar.silver { background: #6b7280; height: 120px; color: #fff; }
+  .podium-bar.bronze { background: #92400e; height: 90px; color: #fff; }
+  .podium-medal { font-size: 1.5rem; }
+
+  .explanation-box {
+    background: #252840;
+    border-left: 4px solid #7c6cf7;
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem;
+    font-size: 0.9rem;
+    color: #ccc;
+    line-height: 1.5;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 0.5rem;
+  }
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #2d3148;
+    transition: background 0.3s;
+  }
+  .dot.done { background: #4ade80; }
+  .dot.current { background: #7c6cf7; }
+
+  #qr-canvas { border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FortiQ · Online Business Kvíz</div>
+  <div class="status-bar">
+    <div class="pill blue" id="player-count">0 hráčů připojeno</div>
+    <div class="pill green" id="game-status">Lobby</div>
+  </div>
+</header>
+
+<!-- LOBBY -->
+<div class="lobby-screen screen active" id="screen-lobby">
+  <h1>Online Business Kvíz 🚀</h1>
+  <p class="subtitle">Studenti se připojí na níže uvedeném odkazu a zadají kód</p>
+
+  <div class="join-box" style="width:100%;max-width:420px;">
+    <div style="font-size:0.85rem;color:#888;">Otevřete v telefonu:</div>
+    <div class="url" id="join-url">načítám...</div>
+    <div style="font-size:0.85rem;color:#888;margin-top:0.75rem;">Herní kód:</div>
+    <div class="code" id="game-code">----</div>
+    <canvas id="qr-canvas" width="160" height="160" style="margin-top:1rem;"></canvas>
+  </div>
+
+  <div class="player-grid" id="player-grid"></div>
+
+  <button class="btn btn-big" id="start-game-btn" onclick="startGame()" style="margin-top:1rem;">
+    Spustit kvíz →
+  </button>
+</div>
+
+<!-- QUESTION -->
+<div style="display:none;flex:1;" id="screen-question">
+  <main>
+    <div class="question-area">
+      <div class="q-meta">
+        <span class="q-num" id="q-num-label">Otázka 1 / 10</span>
+        <span class="q-category" id="q-category">Kategorie</span>
+      </div>
+      <div class="question-text" id="q-text">Otázka...</div>
+      <div class="progress-dots" id="progress-dots"></div>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="vote-bars" id="vote-bars" style="display:none;"></div>
+      <div class="explanation-box" id="explanation-box" style="display:none;"></div>
+      <div class="controls">
+        <button class="btn btn-secondary" id="reveal-btn" onclick="revealAnswer()">Zobrazit odpověď</button>
+        <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none;">Další otázka →</button>
+      </div>
+    </div>
+    <div class="sidebar">
+      <div>
+        <h3>Čas</h3>
+        <div class="timer-circle">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="38" fill="none" stroke="#2d3148" stroke-width="7"/>
+            <circle cx="45" cy="45" r="38" fill="none" stroke="#7c6cf7" stroke-width="7"
+              stroke-dasharray="238.76" id="timer-arc" stroke-dashoffset="0" stroke-linecap="round"/>
+          </svg>
+          <div class="timer-text" id="timer-text">20</div>
+        </div>
+      </div>
+      <div>
+        <h3>Hlasů přijato</h3>
+        <div style="font-size:2rem;font-weight:700;text-align:center;color:#4ade80;" id="vote-received-count">0</div>
+        <div style="text-align:center;color:#888;font-size:0.8rem;" id="vote-received-total">z 0 hráčů</div>
+      </div>
+      <div>
+        <h3>Skóre</h3>
+        <div class="score-list" id="score-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- RESULTS -->
+<div class="results-screen screen" id="screen-results">
+  <h1 style="font-size:2.2rem;font-weight:700;">Výsledky 🏆</h1>
+  <div class="podium" id="podium"></div>
+  <div id="full-results" style="width:100%;max-width:500px;display:flex;flex-direction:column;gap:0.5rem;"></div>
+  <button class="btn btn-primary" onclick="restartGame()" style="margin-top:1rem;padding:0.8rem 2rem;font-size:1rem;">Hrát znovu</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const QUESTIONS = [
+  {
+    category: "Trh práce & AI",
+    text: "Kolik procent pracovních pozic již využívá AI v alespoň 25 % svých pracovních úkolů?",
+    options: ["asi 10 %", "asi 20 %", "asi 36 %", "asi 60 %"],
+    correct: 2,
+    explanation: "Podle Anthropic Economic Index (2025–2026) přibližně 36 % pracovních pozic využívá AI alespoň ve čtvrtině svých úkolů. AI se rychle stává běžnou součástí práce."
+  },
+  {
+    category: "Trh práce & AI",
+    text: "Jak AI dnes převážně funguje v pracovním prostředí?",
+    options: ["Nahrazuje celé profese", "Augmentuje – pomáhá lidem dělat práci lépe", "Pouze v IT oboru", "Pouze v kreativních oborech"],
+    correct: 1,
+    explanation: "Podle dat AI funguje jako augmentace (57 %) – pomáhá pracovníkům, spíše než by je úplně nahrazovala (43 %). Zatím tedy nenahrazuje celé profese, ale přebírá části úkolů."
+  },
+  {
+    category: "Vzdělání",
+    text: "Přibližně kolik procent zaměstnaných lidí již dnes používá generativní AI?",
+    options: ["10 %", "41 %", "72 %", "5 %"],
+    correct: 1,
+    explanation: "Podle OECD přibližně 41 % zaměstnaných lidí již používá generativní AI. To znamená, že AI se velmi rychle stává standardním pracovním nástrojem."
+  },
+  {
+    category: "Vzdělání",
+    text: "Přibližně kolik procent Evropanů má dnes terciární vzdělání (VŠ nebo VOŠ)?",
+    options: ["15 %", "25 %", "40 %", "65 %"],
+    correct: 2,
+    explanation: "Podle OECD má terciární vzdělání přibližně 40 % lidí v Evropě. To znamená, že VŠ diplom už není sám o sobě konkurenční výhodou – je to nový standard."
+  },
+  {
+    category: "Online business",
+    text: "Jaký je první krok v logice online businessu podle přednášky?",
+    options: ["Najít zákazníky na soc. sítích", "Identifikovat svoji silnou stránku", "Vytvořit produkt", "Spustit reklamu"],
+    correct: 1,
+    explanation: "Logika online businessu začíná identifikací silné stránky – jazyk, školní předmět, dovednost, hobby. Teprve pak řešíme, kdo je zákazník a jaký produkt nabídnout."
+  },
+  {
+    category: "Online business",
+    text: "Co je affiliate marketing?",
+    options: ["Prodej vlastnoručně vyrobených produktů", "Provize za doporučení cizího produktu", "Správa sociálních sítí firem", "Výroba digitálních produktů od nuly"],
+    correct: 1,
+    explanation: "Affiliate marketing = doporučíš produkt, který vytvořil někdo jiný, a za každý prodej dostaneš provizi. Není nutné vymýšlet vlastní produkt."
+  },
+  {
+    category: "Online business",
+    text: "Které profese AI zasahuje nejvíce podle OECD?",
+    options: ["Manuální dělnické profese", "Zemědělské profese", "White-collar – kancelářské a kvalifikované profese", "Zdravotnické profese"],
+    correct: 2,
+    explanation: "OECD uvádí, že AI nejvíce ovlivňuje tzv. white-collar profese – marketing, administrativa, analytika, management, IT, média. Tedy profese pracující s informacemi."
+  },
+  {
+    category: "Online business",
+    text: "Který z těchto modelů podnikání patří mezi 3 nejrealističtější pro studenty?",
+    options: ["Vývoj mobilní aplikace", "Doučování", "Dropshipping fyzického zboží", "Kryptoměnové investice"],
+    correct: 1,
+    explanation: "Tři nejrealističtější modely pro studenty jsou: jazykový coaching, doučování (matematika, biologie...) a vedení školních kroužků nebo aktivit."
+  },
+  {
+    category: "Strategie",
+    text: "Co je hlavní výhoda online businessu oproti klasickému podnikání?",
+    options: ["Vyšší prestiž", "Nižší vstupní náklady a přístup k širšímu trhu", "Rychlejší zbohatnutí", "Méně práce celkově"],
+    correct: 1,
+    explanation: "Online podnikání nevyžaduje kancelář, zaměstnance, vybavení ani sklad. Umožňuje přístup k zákazníkům po celém světě a flexibilitu – lze kombinovat se studiem."
+  },
+  {
+    category: "Strategie",
+    text: "Jak zní hlavní myšlenka celé přednášky?",
+    options: [
+      "Online business je trendy a cool",
+      "VŠ vzdělání je dnes zbytečné",
+      "Učíme se online business, protože se mění struktura práce a příležitostí",
+      "AI nahradí všechny profese do 5 let"
+    ],
+    correct: 2,
+    explanation: "Přesně tak – neučíme se online podnikání proto, že je trendy. Učíme se ho proto, že se mění struktura práce a příležitostí. To je celý základ přednášky."
+  }
+];
+
+let gameCode = Math.random().toString(36).substring(2,6).toUpperCase();
+let players = {};
+let currentQ = -1;
+let timerInterval = null;
+let timeLeft = 20;
+let votes = {};
+let answered = {};
+let revealed = false;
+
+const TIMER_DURATION = 20;
+const CIRCUMFERENCE = 2 * Math.PI * 38;
+
+function getJoinUrl() {
+  const base = window.location.href.replace('kviz-host.html', 'kviz-student.html');
+  return base + '?code=' + gameCode;
+}
+
+function initLobby() {
+  document.getElementById('game-code').textContent = gameCode;
+  const url = getJoinUrl();
+  document.getElementById('join-url').textContent = url;
+
+  const canvas = document.getElementById('qr-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,160,160);
+  ctx.fillStyle = '#7c6cf7';
+  ctx.font = '12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Otevřete soubor', 80, 70);
+  ctx.fillText('kviz-student.html', 80, 88);
+  ctx.fillText('Kód: ' + gameCode, 80, 110);
+  ctx.strokeStyle = '#7c6cf7';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(8,8,144,144);
+}
+
+function addPlayer(name) {
+  if (players[name]) return;
+  players[name] = { score: 0, name };
+  const grid = document.getElementById('player-grid');
+  const chip = document.createElement('div');
+  chip.className = 'player-chip';
+  chip.id = 'chip-' + name;
+  chip.textContent = name;
+  grid.appendChild(chip);
+  updatePlayerCount();
+}
+
+function updatePlayerCount() {
+  const n = Object.keys(players).length;
+  document.getElementById('player-count').textContent = n + ' hráčů připojeno';
+}
+
+function startGame() {
+  document.getElementById('screen-lobby').style.display = 'none';
+  document.getElementById('screen-question').style.display = 'flex';
+  buildProgressDots();
+  nextQuestion();
+}
+
+function buildProgressDots() {
+  const wrap = document.getElementById('progress-dots');
+  wrap.innerHTML = '';
+  QUESTIONS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.id = 'dot-' + i;
+    wrap.appendChild(d);
+  });
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+    return;
+  }
+
+  revealed = false;
+  votes = {};
+  answered = {};
+
+  const q = QUESTIONS[currentQ];
+  document.getElementById('q-num-label').textContent = 'Otázka ' + (currentQ+1) + ' / ' + QUESTIONS.length;
+  document.getElementById('q-category').textContent = q.category;
+  document.getElementById('q-text').textContent = q.text;
+
+  for (let i = 0; i < QUESTIONS.length; i++) {
+    const dot = document.getElementById('dot-' + i);
+    dot.className = 'dot' + (i < currentQ ? ' done' : i === currentQ ? ' current' : '');
+  }
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'option-btn';
+    btn.id = 'opt-' + i;
+    btn.innerHTML = '<div class="opt-letter">' + letters[i] + '</div><div class="opt-text">' + opt + '</div>';
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('vote-bars').style.display = 'none';
+  document.getElementById('explanation-box').style.display = 'none';
+  document.getElementById('reveal-btn').style.display = 'inline-block';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('vote-received-count').textContent = '0';
+  document.getElementById('vote-received-total').textContent = 'z ' + Object.keys(players).length + ' hráčů';
+
+  document.getElementById('game-status').textContent = 'Otázka ' + (currentQ+1);
+
+  updateScoreList();
+  startTimer();
+}
+
+function startTimer() {
+  timeLeft = TIMER_DURATION;
+  clearInterval(timerInterval);
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      if (!revealed) revealAnswer();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timer-text').textContent = timeLeft;
+  const arc = document.getElementById('timer-arc');
+  const progress = timeLeft / TIMER_DURATION;
+  arc.setAttribute('stroke-dashoffset', CIRCUMFERENCE * (1 - progress));
+  arc.setAttribute('stroke', timeLeft <= 5 ? '#f87171' : timeLeft <= 10 ? '#fbbf24' : '#7c6cf7');
+}
+
+function revealAnswer() {
+  if (revealed) return;
+  revealed = true;
+  clearInterval(timerInterval);
+
+  const q = QUESTIONS[currentQ];
+  const letters = ['A','B','C','D'];
+
+  q.options.forEach((_, i) => {
+    const btn = document.getElementById('opt-' + i);
+    if (i === q.correct) {
+      btn.className = 'option-btn revealed-correct';
+    } else {
+      btn.className = 'option-btn wrong';
+    }
+  });
+
+  document.getElementById('explanation-box').textContent = q.explanation;
+  document.getElementById('explanation-box').style.display = 'block';
+
+  const barsDiv = document.getElementById('vote-bars');
+  barsDiv.style.display = 'block';
+  barsDiv.innerHTML = '';
+  const totalVotes = Object.keys(votes).length;
+  q.options.forEach((_, i) => {
+    const count = votes[i] || 0;
+    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+    const row = document.createElement('div');
+    row.className = 'vote-row';
+    row.innerHTML = '<div class="vote-label">' + letters[i] + '</div>' +
+      '<div class="vote-bar-wrap"><div class="vote-bar-fill" id="bar-' + i + '" style="width:0%;background:' + (i === q.correct ? '#4ade80' : '#f87171') + '"></div></div>' +
+      '<div class="vote-count">' + count + '</div>';
+    barsDiv.appendChild(row);
+    setTimeout(() => {
+      const bar = document.getElementById('bar-' + i);
+      if (bar) bar.style.width = pct + '%';
+    }, 100);
+  });
+
+  document.getElementById('options-grid').style.display = 'none';
+  document.getElementById('reveal-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'inline-block';
+
+  document.getElementById('game-status').textContent = 'Odpověď zobrazena';
+}
+
+function receiveVote(playerName, optionIndex) {
+  if (answered[playerName]) return;
+  answered[playerName] = true;
+  votes[optionIndex] = (votes[optionIndex] || 0) + 1;
+
+  const n = Object.keys(answered).length;
+  document.getElementById('vote-received-count').textContent = n;
+
+  if (!revealed) {
+    const q = QUESTIONS[currentQ];
+    if (optionIndex === q.correct && players[playerName]) {
+      const bonus = Math.max(10, Math.round(timeLeft / TIMER_DURATION * 1000));
+      players[playerName].score += bonus;
+    }
+    updateScoreList();
+  }
+
+  if (n >= Object.keys(players).length && Object.keys(players).length > 0) {
+    clearInterval(timerInterval);
+    setTimeout(revealAnswer, 500);
+  }
+}
+
+function updateScoreList() {
+  const sorted = Object.values(players).sort((a,b) => b.score - a.score);
+  const list = document.getElementById('score-list');
+  list.innerHTML = '';
+  sorted.slice(0,6).forEach((p,i) => {
+    const item = document.createElement('div');
+    item.className = 'score-item';
+    item.innerHTML = '<span class="score-name">' + (i+1) + '. ' + p.name + '</span><span class="score-pts">' + p.score + '</span>';
+    list.appendChild(item);
+  });
+}
+
+function showResults() {
+  document.getElementById('screen-question').style.display = 'none';
+  document.getElementById('screen-results').classList.add('active');
+  document.getElementById('screen-results').style.display = 'flex';
+  document.getElementById('game-status').textContent = 'Výsledky';
+
+  const sorted = Object.values(players).sort((a,b) => b.score - a.score);
+
+  const podium = document.getElementById('podium');
+  const medals = ['🥇','🥈','🥉'];
+  const classes = ['gold','silver','bronze'];
+  const order = [1,0,2];
+
+  podium.innerHTML = '';
+  order.forEach(i => {
+    if (!sorted[i]) return;
+    const place = document.createElement('div');
+    place.className = 'podium-place';
+    place.innerHTML = '<div class="podium-medal">' + (medals[i] || '') + '</div>' +
+      '<div class="podium-name">' + sorted[i].name + '</div>' +
+      '<div class="podium-bar ' + (classes[i] || 'silver') + '">' + sorted[i].score + '</div>';
+    podium.appendChild(place);
+  });
+
+  const full = document.getElementById('full-results');
+  full.innerHTML = '';
+  sorted.forEach((p,i) => {
+    const item = document.createElement('div');
+    item.className = 'score-item';
+    item.innerHTML = '<span class="score-name">' + (i+1) + '. ' + p.name + '</span><span class="score-pts">' + p.score + ' bodů</span>';
+    full.appendChild(item);
+  });
+}
+
+function restartGame() {
+  Object.values(players).forEach(p => p.score = 0);
+  currentQ = -1;
+  document.getElementById('screen-results').classList.remove('active');
+  document.getElementById('screen-results').style.display = 'none';
+  document.getElementById('screen-question').style.display = 'flex';
+  buildProgressDots();
+  nextQuestion();
+}
+
+// DEMO: add some fake players for testing without students
+window.addPlayer = addPlayer;
+window.receiveVote = receiveVote;
+
+// LocalStorage polling for cross-tab communication
+function pollForPlayers() {
+  const data = localStorage.getItem('kviz-' + gameCode);
+  if (!data) return;
+  try {
+    const msgs = JSON.parse(data);
+    msgs.forEach(msg => {
+      if (msg.type === 'join') addPlayer(msg.name);
+      if (msg.type === 'vote' && currentQ >= 0) receiveVote(msg.name, msg.option);
+    });
+    const processed = JSON.parse(localStorage.getItem('kviz-processed-' + gameCode) || '[]');
+    const newProcessed = msgs.map(m => m.id);
+    localStorage.setItem('kviz-processed-' + gameCode, JSON.stringify(newProcessed));
+  } catch(e) {}
+}
+
+function sendHostState() {
+  const state = {
+    code: gameCode,
+    question: currentQ,
+    total: QUESTIONS.length,
+    q: currentQ >= 0 ? {
+      text: QUESTIONS[currentQ].text,
+      options: QUESTIONS[currentQ].options,
+      category: QUESTIONS[currentQ].category
+    } : null,
+    revealed,
+    timeLeft,
+    phase: currentQ < 0 ? 'lobby' : revealed ? 'revealed' : 'voting'
+  };
+  localStorage.setItem('kviz-host-' + gameCode, JSON.stringify(state));
+}
+
+setInterval(() => {
+  pollForPlayers();
+  sendHostState();
+}, 500);
+
+initLobby();
+</script>
+</body>
+</html>
